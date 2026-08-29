@@ -1,0 +1,201 @@
+{% extends 'social/base.html' %}
+{% load static %}
+
+{% block title %}{{ post.author.username }}'s Post — SocialSphere{% endblock %}
+{% block body_class %}page-post-detail{% endblock %}
+
+{% block content %}
+<div class="detail-layout">
+  <div class="detail-main">
+
+    <!-- ── Full Post ─────────────────────────────── -->
+    <article class="post-card post-card-full">
+      <header class="post-header">
+        <a href="{% url 'profile' username=post.author.username %}" class="post-author-link">
+          {% if post.author.profile.avatar %}
+            <img src="{{ post.author.profile.get_avatar_url }}" alt="{{ post.author.username }}" class="post-avatar" />
+          {% else %}
+            <div class="post-avatar-placeholder">{{ post.author.username|slice:":1"|upper }}</div>
+          {% endif %}
+          <div class="post-author-info">
+            <span class="post-author-name">{{ post.author.username }}</span>
+            {% if post.author.get_full_name %}
+              <span class="post-author-fullname">{{ post.author.get_full_name }}</span>
+            {% endif %}
+          </div>
+        </a>
+        <div class="post-meta">
+          <time class="post-time" datetime="{{ post.created_at|date:'c' }}">
+            {{ post.created_at|date:"N j, Y, g:i a" }}
+          </time>
+          {% if user == post.author %}
+            <div class="post-actions-menu">
+              <button class="post-menu-btn" aria-label="Post options" aria-haspopup="true">⋯</button>
+              <div class="post-menu-dropdown" role="menu">
+                <a href="{% url 'edit_post' pk=post.pk %}" class="post-menu-item" role="menuitem">✎ Edit</a>
+                <form method="post" action="{% url 'delete_post' pk=post.pk %}" class="post-delete-form">
+                  {% csrf_token %}
+                  <button type="submit" class="post-menu-item post-menu-delete" role="menuitem"
+                          data-confirm="Are you sure you want to delete this post?">
+                    ✕ Delete
+                  </button>
+                </form>
+              </div>
+            </div>
+          {% endif %}
+        </div>
+      </header>
+
+      <div class="post-body">
+        <p class="post-content post-content-full">{{ post.content|linebreaksbr }}</p>
+        {% if post.get_image_url %}
+          <div class="post-image-wrapper">
+            <img src="{{ post.get_image_url }}" alt="Post image" class="post-image post-image-full" />
+          </div>
+        {% endif %}
+      </div>
+
+      <footer class="post-footer">
+        <div class="post-stats">
+          <span class="post-stat">
+            <span aria-hidden="true">❤</span>
+            <span class="like-count" id="like-count-{{ post.pk }}">{{ like_count }}</span> likes
+          </span>
+          <span class="post-stat">
+            <span aria-hidden="true">💬</span>
+            {{ comment_count }} comments
+          </span>
+        </div>
+        {% if user.is_authenticated %}
+          <div class="post-actions">
+            <button
+              class="btn-like {% if is_liked %}liked{% endif %}"
+              id="like-btn-{{ post.pk }}"
+              data-post-id="{{ post.pk }}"
+              data-liked="{% if is_liked %}true{% else %}false{% endif %}"
+              data-url="{% url 'toggle_like' post_pk=post.pk %}"
+              aria-pressed="{% if is_liked %}true{% else %}false{% endif %}"
+              aria-label="{% if is_liked %}Unlike post{% else %}Like post{% endif %}"
+            >
+              {% if is_liked %}❤ Liked{% else %}♡ Like{% endif %}
+            </button>
+          </div>
+        {% endif %}
+      </footer>
+    </article>
+
+    <!-- ── Comments Section ───────────────────────── -->
+    <section class="comments-section" id="comments" aria-label="Comments">
+      <h2 class="comments-heading">Comments <span class="comment-count-badge">{{ comment_count }}</span></h2>
+
+      <!-- Add comment form -->
+      {% if user.is_authenticated %}
+        <div class="comment-form-wrapper">
+          {% if user.profile.avatar %}
+            <img src="{{ user.profile.get_avatar_url }}" alt="{{ user.username }}" class="comment-avatar" />
+          {% else %}
+            <div class="comment-avatar-placeholder">{{ user.username|slice:":1"|upper }}</div>
+          {% endif %}
+          <form method="post" action="{% url 'add_comment' post_pk=post.pk %}" class="comment-form" novalidate>
+            {% csrf_token %}
+            <div class="form-group">
+              {{ comment_form.content }}
+              {% if comment_form.content.errors %}
+                <ul class="form-errors">{% for e in comment_form.content.errors %}<li>{{ e }}</li>{% endfor %}</ul>
+              {% endif %}
+            </div>
+            <div class="comment-form-footer">
+              <span class="char-counter" data-target="{{ comment_form.content.id_for_label }}" data-max="1000">0/1000</span>
+              <button type="submit" class="btn btn-primary btn-sm">Post Comment</button>
+            </div>
+          </form>
+        </div>
+      {% else %}
+        <p class="auth-prompt"><a href="{% url 'login' %}?next={{ request.path }}">Log in</a> to leave a comment.</p>
+      {% endif %}
+
+      <!-- Comment list -->
+      <div class="comments-list">
+        {% for comment in comments %}
+          <div class="comment-item" id="comment-{{ comment.pk }}">
+            <a href="{% url 'profile' username=comment.author.username %}" class="comment-author-link">
+              {% if comment.author.profile.avatar %}
+                <img src="{{ comment.author.profile.get_avatar_url }}" alt="{{ comment.author.username }}" class="comment-avatar" />
+              {% else %}
+                <div class="comment-avatar-placeholder">{{ comment.author.username|slice:":1"|upper }}</div>
+              {% endif %}
+            </a>
+            <div class="comment-body">
+              <div class="comment-header">
+                <a href="{% url 'profile' username=comment.author.username %}" class="comment-author-name">
+                  {{ comment.author.username }}
+                </a>
+                <time class="comment-time" datetime="{{ comment.created_at|date:'c' }}">
+                  {{ comment.created_at|timesince }} ago
+                </time>
+              </div>
+              <p class="comment-content">{{ comment.content|linebreaksbr }}</p>
+            </div>
+            {% if user.is_authenticated and user == comment.author %}
+              <form method="post" action="{% url 'delete_comment' pk=comment.pk %}" class="comment-delete-form">
+                {% csrf_token %}
+                <button type="submit" class="btn-delete-comment" aria-label="Delete comment"
+                        data-confirm="Delete this comment?">✕</button>
+              </form>
+            {% endif %}
+          </div>
+        {% empty %}
+          <div class="empty-state empty-state-sm">
+            <p>No comments yet. Be the first to comment!</p>
+          </div>
+        {% endfor %}
+      </div>
+    </section>
+
+  </div>
+
+  <!-- ── Sidebar ──────────────────────────────── -->
+  <aside class="detail-sidebar">
+    <div class="sidebar-card">
+      <h3 class="sidebar-section-title">About the Author</h3>
+      <div class="author-sidebar">
+        <a href="{% url 'profile' username=post.author.username %}">
+          {% if post.author.profile.avatar %}
+            <img src="{{ post.author.profile.get_avatar_url }}" alt="{{ post.author.username }}" class="sidebar-avatar" />
+          {% else %}
+            <div class="sidebar-avatar-placeholder">{{ post.author.username|slice:":1"|upper }}</div>
+          {% endif %}
+        </a>
+        <a href="{% url 'profile' username=post.author.username %}" class="sidebar-username">{{ post.author.username }}</a>
+        {% if post.author.profile.bio %}
+          <p class="sidebar-bio">{{ post.author.profile.bio|truncatechars:120 }}</p>
+        {% endif %}
+        <div class="sidebar-stats">
+          <div class="stat-item">
+            <span class="stat-value">{{ post.author.profile.post_count }}</span>
+            <span class="stat-label">Posts</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-value">{{ post.author.profile.follower_count }}</span>
+            <span class="stat-label">Followers</span>
+          </div>
+        </div>
+        {% if user.is_authenticated and user != post.author %}
+          <button
+            class="btn btn-primary btn-sm btn-full follow-btn"
+            data-username="{{ post.author.username }}"
+            data-url="{% url 'toggle_follow' username=post.author.username %}"
+            aria-label="Follow {{ post.author.username }}"
+          >
+            Follow
+          </button>
+        {% endif %}
+        <a href="{% url 'profile' username=post.author.username %}" class="btn btn-outline btn-sm btn-full">View Profile</a>
+      </div>
+    </div>
+    <div class="sidebar-card">
+      <a href="{% url 'feed' %}" class="btn btn-outline btn-sm btn-full">← Back to Feed</a>
+    </div>
+  </aside>
+</div>
+{% endblock %}

@@ -1,0 +1,57 @@
+{% extends 'social/base.html' %}
+
+{% block title %}{{ profile_user.username }} is Following — SocialSphere{% endblock %}
+{% block body_class %}page-list{% endblock %}
+
+{% block content %}
+<div class="list-page-container">
+  <div class="list-header">
+    <a href="{% url 'profile' username=profile_user.username %}" class="list-back">← {{ profile_user.username }}</a>
+    <h1 class="list-title">➜ Following <span class="list-count">({{ count }})</span></h1>
+  </div>
+
+  <div class="user-list">
+    {% for follow_obj in following %}
+      {% with target=follow_obj.following %}
+        <div class="user-list-item">
+          <a href="{% url 'profile' username=target.username %}" class="user-list-link">
+            {% if target.profile.avatar %}
+              <img src="{{ target.profile.get_avatar_url }}" alt="{{ target.username }}" class="user-list-avatar" />
+            {% else %}
+              <div class="user-list-avatar-placeholder">{{ target.username|slice:":1"|upper }}</div>
+            {% endif %}
+            <div class="user-list-info">
+              <span class="user-list-username">{{ target.username }}</span>
+              {% if target.get_full_name %}
+                <span class="user-list-fullname">{{ target.get_full_name }}</span>
+              {% endif %}
+              {% if target.profile.bio %}
+                <span class="user-list-bio">{{ target.profile.bio|truncatechars:80 }}</span>
+              {% endif %}
+            </div>
+          </a>
+          {% if user.is_authenticated and user != target %}
+            <button
+              class="btn btn-sm {% if target.pk in current_user_following %}btn-outline{% else %}btn-primary{% endif %} follow-btn"
+              data-username="{{ target.username }}"
+              data-url="{% url 'toggle_follow' username=target.username %}"
+              data-following="{% if target.pk in current_user_following %}true{% else %}false{% endif %}"
+            >
+              {% if target.pk in current_user_following %}Following{% else %}Follow{% endif %}
+            </button>
+          {% endif %}
+        </div>
+      {% endwith %}
+    {% empty %}
+      <div class="empty-state">
+        <span class="empty-icon" aria-hidden="true">➜</span>
+        <h3>Not following anyone</h3>
+        <p>{{ profile_user.username }} isn't following anyone yet.</p>
+        {% if user == profile_user %}
+          <a href="{% url 'search' %}" class="btn btn-primary">Discover People</a>
+        {% endif %}
+      </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

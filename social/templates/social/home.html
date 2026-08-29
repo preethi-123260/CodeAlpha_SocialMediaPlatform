@@ -1,0 +1,48 @@
+{% extends 'social/base.html' %}
+{% load static %}
+
+{% block title %}SocialSphere — Connect, Share, Discover{% endblock %}
+{% block body_class %}page-home{% endblock %}
+
+{% block content %}
+<div class="hero-section">
+  <div class="hero-content">
+    <div class="hero-brand">
+      <span class="hero-icon" aria-hidden="true">◈</span>
+      <h1 class="hero-title">SocialSphere</h1>
+    </div>
+    <p class="hero-tagline">Connect with people. Share your moments. Discover new stories.</p>
+    <p class="hero-description">
+      A fully-featured social platform built with Python &amp; Django.
+      Create a profile, post updates, follow friends, and join the conversation.
+    </p>
+    <div class="hero-actions">
+      <a href="{% url 'register' %}" class="btn btn-primary btn-lg">Get Started</a>
+      <a href="{% url 'login' %}" class="btn btn-outline btn-lg">Sign In</a>
+    </div>
+  </div>
+
+  <div class="hero-features">
+    <div class="feature-card">
+      <span class="feature-icon" aria-hidden="true">👤</span>
+      <h3>User Profiles</h3>
+      <p>Create your profile, add a bio and avatar, and let others know who you are.</p>
+    </div>
+    <div class="feature-card">
+      <span class="feature-icon" aria-hidden="true">📝</span>
+      <h3>Posts &amp; Comments</h3>
+      <p>Share updates, photos, and thoughts. Comment on posts to join the conversation.</p>
+    </div>
+    <div class="feature-card">
+      <span class="feature-icon" aria-hidden="true">❤️</span>
+      <h3>Likes &amp; Follows</h3>
+      <p>Like posts you enjoy and follow the people you find interesting.</p>
+    </div>
+    <div class="feature-card">
+      <span class="feature-icon" aria-hidden="true">🔍</span>
+      <h3>Search &amp; Discover</h3>
+      <p>Search for users and posts to discover new content and connections.</p>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,98 @@
+{% extends 'social/base.html' %}
+{% load static %}
+
+{% block title %}Search — SocialSphere{% endblock %}
+{% block body_class %}page-search{% endblock %}
+
+{% block content %}
+<div class="search-page-container">
+  <div class="search-header">
+    <h1 class="search-title">⊙ Search</h1>
+  </div>
+
+  <!-- Search form -->
+  <form method="get" action="{% url 'search' %}" class="search-form" role="search">
+    <div class="search-input-group">
+      {{ form.query }}
+      {{ form.search_type }}
+      <button type="submit" class="btn btn-primary">Search</button>
+    </div>
+  </form>
+
+  {% if query %}
+    <div class="search-results-header">
+      <p class="search-summary">
+        {% if total_results %}
+          Found <strong>{{ total_results }}</strong> result{{ total_results|pluralize }} for "<em>{{ query }}</em>"
+        {% else %}
+          No results found for "<em>{{ query }}</em>"
+        {% endif %}
+      </p>
+    </div>
+
+    <!-- User results -->
+    {% if user_results %}
+      <section class="search-section" aria-label="User results">
+        <h2 class="search-section-title">👤 Users ({{ user_results|length }})</h2>
+        <div class="user-list">
+          {% for result_user in user_results %}
+            <div class="user-list-item">
+              <a href="{% url 'profile' username=result_user.username %}" class="user-list-link">
+                {% if result_user.profile.avatar %}
+                  <img src="{{ result_user.profile.get_avatar_url }}" alt="{{ result_user.username }}" class="user-list-avatar" />
+                {% else %}
+                  <div class="user-list-avatar-placeholder">{{ result_user.username|slice:":1"|upper }}</div>
+                {% endif %}
+                <div class="user-list-info">
+                  <span class="user-list-username">{{ result_user.username }}</span>
+                  {% if result_user.get_full_name %}
+                    <span class="user-list-fullname">{{ result_user.get_full_name }}</span>
+                  {% endif %}
+                  {% if result_user.profile.bio %}
+                    <span class="user-list-bio">{{ result_user.profile.bio|truncatechars:80 }}</span>
+                  {% endif %}
+                  <span class="user-list-stat">{{ result_user.profile.follower_count }} followers</span>
+                </div>
+              </a>
+              {% if user.is_authenticated and user != result_user %}
+                <button
+                  class="btn btn-sm {% if result_user.pk in current_user_following %}btn-outline{% else %}btn-primary{% endif %} follow-btn"
+                  data-username="{{ result_user.username }}"
+                  data-url="{% url 'toggle_follow' username=result_user.username %}"
+                  data-following="{% if result_user.pk in current_user_following %}true{% else %}false{% endif %}"
+                >
+                  {% if result_user.pk in current_user_following %}Following{% else %}Follow{% endif %}
+                </button>
+              {% endif %}
+            </div>
+          {% endfor %}
+        </div>
+      </section>
+    {% endif %}
+
+    <!-- Post results -->
+    {% if post_results %}
+      <section class="search-section" aria-label="Post results">
+        <h2 class="search-section-title">📝 Posts ({{ post_results|length }})</h2>
+        {% for post in post_results %}
+          {% include 'social/partials/post_card.html' with post=post liked_post_ids=liked_post_ids %}
+        {% endfor %}
+      </section>
+    {% endif %}
+
+    {% if not total_results %}
+      <div class="empty-state">
+        <span class="empty-icon" aria-hidden="true">🔍</span>
+        <h3>No results found</h3>
+        <p>Try a different search term.</p>
+      </div>
+    {% endif %}
+
+  {% else %}
+    <div class="search-placeholder">
+      <span class="search-placeholder-icon" aria-hidden="true">⊙</span>
+      <p>Search for users by username or posts by content.</p>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

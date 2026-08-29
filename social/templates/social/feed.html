@@ -1,0 +1,100 @@
+{% extends 'social/base.html' %}
+{% load static %}
+
+{% block title %}Feed — SocialSphere{% endblock %}
+{% block body_class %}page-feed{% endblock %}
+
+{% block content %}
+<div class="feed-layout">
+
+  <!-- ── Sidebar left ─────────────────────────── -->
+  <aside class="feed-sidebar feed-sidebar-left">
+    <div class="sidebar-card profile-sidebar-card">
+      {% if user.profile.avatar %}
+        <img src="{{ user.profile.get_avatar_url }}" alt="{{ user.username }}" class="sidebar-avatar" />
+      {% else %}
+        <div class="sidebar-avatar-placeholder">{{ user.username|slice:":1"|upper }}</div>
+      {% endif %}
+      <h3 class="sidebar-username">{{ user.username }}</h3>
+      {% if user.get_full_name %}<p class="sidebar-fullname">{{ user.get_full_name }}</p>{% endif %}
+      {% if user.profile.bio %}<p class="sidebar-bio">{{ user.profile.bio|truncatechars:100 }}</p>{% endif %}
+      <div class="sidebar-stats">
+        <div class="stat-item">
+          <span class="stat-value">{{ user.profile.post_count }}</span>
+          <span class="stat-label">Posts</span>
+        </div>
+        <div class="stat-item">
+          <a href="{% url 'followers' username=user.username %}" class="stat-link">
+            <span class="stat-value">{{ user.profile.follower_count }}</span>
+            <span class="stat-label">Followers</span>
+          </a>
+        </div>
+        <div class="stat-item">
+          <a href="{% url 'following' username=user.username %}" class="stat-link">
+            <span class="stat-value">{{ user.profile.following_count }}</span>
+            <span class="stat-label">Following</span>
+          </a>
+        </div>
+      </div>
+      <a href="{% url 'profile' username=user.username %}" class="btn btn-outline btn-sm btn-full">View Profile</a>
+    </div>
+  </aside>
+
+  <!-- ── Main Feed ──────────────────────────────── -->
+  <section class="feed-main" aria-label="Post feed">
+
+    <!-- Create post shortcut -->
+    <div class="create-post-bar">
+      {% if user.profile.avatar %}
+        <img src="{{ user.profile.get_avatar_url }}" alt="{{ user.username }}" class="create-bar-avatar" />
+      {% else %}
+        <div class="create-bar-avatar-placeholder">{{ user.username|slice:":1"|upper }}</div>
+      {% endif %}
+      <a href="{% url 'create_post' %}" class="create-post-placeholder">What's on your mind, {{ user.username }}?</a>
+      <a href="{% url 'create_post' %}" class="btn btn-primary btn-sm">Post</a>
+    </div>
+
+    {% if page_obj %}
+      {% for post in page_obj %}
+        {% include 'social/partials/post_card.html' with post=post liked_post_ids=liked_post_ids show_comments=False %}
+      {% endfor %}
+
+      <!-- Pagination -->
+      {% if page_obj.has_other_pages %}
+      <nav class="pagination" aria-label="Feed pagination">
+        {% if page_obj.has_previous %}
+          <a href="?page={{ page_obj.previous_page_number }}" class="pagination-link pagination-prev">← Previous</a>
+        {% endif %}
+        <span class="pagination-info">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+        {% if page_obj.has_next %}
+          <a href="?page={{ page_obj.next_page_number }}" class="pagination-link pagination-next">Next →</a>
+        {% endif %}
+      </nav>
+      {% endif %}
+
+    {% else %}
+      <div class="empty-state">
+        <span class="empty-icon" aria-hidden="true">📭</span>
+        <h3>No posts yet</h3>
+        <p>Be the first to share something!</p>
+        <a href="{% url 'create_post' %}" class="btn btn-primary">Create a Post</a>
+      </div>
+    {% endif %}
+  </section>
+
+  <!-- ── Sidebar right ────────────────────────── -->
+  <aside class="feed-sidebar feed-sidebar-right">
+    <div class="sidebar-card">
+      <h3 class="sidebar-section-title">Quick Links</h3>
+      <ul class="quick-links">
+        <li><a href="{% url 'create_post' %}" class="quick-link">✦ Create Post</a></li>
+        <li><a href="{% url 'search' %}" class="quick-link">⊙ Search Users</a></li>
+        <li><a href="{% url 'followers' username=user.username %}" class="quick-link">👥 My Followers</a></li>
+        <li><a href="{% url 'following' username=user.username %}" class="quick-link">➜ Following</a></li>
+        <li><a href="{% url 'edit_profile' %}" class="quick-link">✎ Edit Profile</a></li>
+      </ul>
+    </div>
+  </aside>
+
+</div>
+{% endblock %}

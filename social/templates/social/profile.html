@@ -1,0 +1,107 @@
+{% extends 'social/base.html' %}
+{% load static %}
+
+{% block title %}{{ profile_user.username }} — SocialSphere{% endblock %}
+{% block body_class %}page-profile{% endblock %}
+
+{% block content %}
+<div class="profile-layout">
+
+  <!-- ── Profile Header ───────────────────────── -->
+  <div class="profile-header-card">
+    <div class="profile-cover"></div>
+    <div class="profile-info-row">
+      <div class="profile-avatar-wrapper">
+        {% if user_profile.avatar %}
+          <img src="{{ user_profile.get_avatar_url }}" alt="{{ profile_user.username }}" class="profile-avatar-lg" />
+        {% else %}
+          <div class="profile-avatar-placeholder-lg">{{ profile_user.username|slice:":1"|upper }}</div>
+        {% endif %}
+      </div>
+      <div class="profile-details">
+        <h1 class="profile-username">{{ profile_user.username }}</h1>
+        {% if profile_user.get_full_name %}
+          <p class="profile-fullname">{{ profile_user.get_full_name }}</p>
+        {% endif %}
+        {% if user_profile.bio %}
+          <p class="profile-bio">{{ user_profile.bio }}</p>
+        {% else %}
+          <p class="profile-bio profile-bio-empty">No bio yet.</p>
+        {% endif %}
+        <p class="profile-joined">Joined {{ user_profile.created_at|date:"N Y" }}</p>
+      </div>
+      <div class="profile-actions">
+        {% if is_own_profile %}
+          <a href="{% url 'edit_profile' %}" class="btn btn-outline">✎ Edit Profile</a>
+        {% elif user.is_authenticated %}
+          <button
+            class="btn btn-primary follow-btn"
+            id="follow-btn-{{ profile_user.username }}"
+            data-username="{{ profile_user.username }}"
+            data-url="{% url 'toggle_follow' username=profile_user.username %}"
+            data-following="{{ is_following|yesno:'true,false' }}"
+            aria-pressed="{{ is_following|yesno:'true,false' }}"
+          >
+            {% if is_following %}✓ Following{% else %}+ Follow{% endif %}
+          </button>
+        {% else %}
+          <a href="{% url 'login' %}?next={{ request.path }}" class="btn btn-primary">Follow</a>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Stats row -->
+    <div class="profile-stats-row">
+      <div class="profile-stat">
+        <span class="stat-value">{{ post_count }}</span>
+        <span class="stat-label">Posts</span>
+      </div>
+      <a href="{% url 'followers' username=profile_user.username %}" class="profile-stat profile-stat-link">
+        <span class="stat-value" id="follower-count-{{ profile_user.username }}">{{ follower_count }}</span>
+        <span class="stat-label">Followers</span>
+      </a>
+      <a href="{% url 'following' username=profile_user.username %}" class="profile-stat profile-stat-link">
+        <span class="stat-value">{{ following_count }}</span>
+        <span class="stat-label">Following</span>
+      </a>
+    </div>
+  </div>
+
+  <!-- ── Posts Grid ────────────────────────────── -->
+  <div class="profile-posts-section">
+    <h2 class="profile-posts-heading">Posts</h2>
+
+    {% if page_obj %}
+      <div class="profile-posts-list">
+        {% for post in page_obj %}
+          {% include 'social/partials/post_card.html' with post=post liked_post_ids=liked_post_ids %}
+        {% endfor %}
+      </div>
+
+      {% if page_obj.has_other_pages %}
+      <nav class="pagination" aria-label="Profile posts pagination">
+        {% if page_obj.has_previous %}
+          <a href="?page={{ page_obj.previous_page_number }}" class="pagination-link">← Previous</a>
+        {% endif %}
+        <span class="pagination-info">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+        {% if page_obj.has_next %}
+          <a href="?page={{ page_obj.next_page_number }}" class="pagination-link">Next →</a>
+        {% endif %}
+      </nav>
+      {% endif %}
+    {% else %}
+      <div class="empty-state">
+        <span class="empty-icon" aria-hidden="true">📝</span>
+        <h3>No posts yet</h3>
+        {% if is_own_profile %}
+          <p>Share your first post!</p>
+          <a href="{% url 'create_post' %}" class="btn btn-primary">Create Post</a>
+        {% else %}
+          <p>{{ profile_user.username }} hasn't posted anything yet.</p>
+        {% endif %}
+      </div>
+    {% endif %}
+  </div>
+
+</div>
+{% endblock %}
